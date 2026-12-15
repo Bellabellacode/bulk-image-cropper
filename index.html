@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bulk Image Cropper</title>
+  <meta name="description" content="Crop a batch of images to any size, centred on the subject automatically. Images never leave your computer.">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/smartcrop@2.0.5/smartcrop.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div>
+      <h1>Bulk Image Cropper</h1>
+      <p class="tagline">Crop many images to one size, centred on the subject. Your images stay on your computer and are never uploaded.</p>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel" aria-label="Settings">
+      <section class="panel-section">
+        <h2>1. Output size</h2>
+        <div class="field-row">
+          <label><span>Width <span class="unit">(px)</span></span>
+            <input id="out-w" type="number" min="16" max="10000" step="1" value="1200" inputmode="numeric">
+          </label>
+          <button id="swap-dims" class="icon-btn" type="button" title="Swap width and height" aria-label="Swap width and height">⇄</button>
+          <label><span>Height <span class="unit">(px)</span></span>
+            <input id="out-h" type="number" min="16" max="10000" step="1" value="800" inputmode="numeric">
+          </label>
+        </div>
+        <p id="ratio-note" class="hint"></p>
+
+        <label class="block-label" for="preset-select">Saved sizes</label>
+        <div class="field-row">
+          <select id="preset-select">
+            <option value="">Choose a saved size…</option>
+          </select>
+          <button id="delete-preset" class="icon-btn" type="button" title="Delete selected size" aria-label="Delete selected saved size" disabled>🗑</button>
+        </div>
+        <div class="field-row">
+          <input id="preset-name" type="text" placeholder="Name, e.g. Homepage hero" maxlength="60" aria-label="Name for this size">
+          <button id="save-preset" class="btn" type="button">Save size</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>2. Framing</h2>
+        <label class="check">
+          <input id="tight-faces" type="checkbox">
+          <span>Zoom in on faces (headshots)</span>
+        </label>
+        <p class="hint">Off: keeps as much of the photo as fits. On: fills the frame with the face and shoulders.</p>
+      </section>
+
+      <section class="panel-section">
+        <h2>3. Export</h2>
+        <div class="field-row">
+          <label>Format
+            <select id="format">
+              <option value="image/jpeg">JPG</option>
+              <option value="image/webp">WebP</option>
+              <option value="image/png">PNG</option>
+            </select>
+          </label>
+          <label id="quality-wrap"><span>Quality <output id="quality-out">85</output></span>
+            <input id="quality" type="range" min="50" max="100" value="85">
+          </label>
+        </div>
+        <label class="block-label" for="name-pattern">File names</label>
+        <input id="name-pattern" type="text" value="{name}-{w}x{h}">
+        <p class="hint">Tokens: <code>{name}</code> original name, <code>{w}</code> <code>{h}</code> size, <code>{n}</code> number, <code>{preset}</code> saved-size name.</p>
+        <button id="download" class="btn primary wide" type="button" disabled>Download</button>
+      </section>
+    </aside>
+
+    <section class="workspace" aria-label="Images">
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add images: drop files here or press Enter to browse">
+        <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/bmp" multiple hidden>
+        <p><strong>Drop images here</strong> or <span class="link">browse</span></p>
+        <p class="hint">JPG, PNG, WebP, AVIF. HEIC (iPhone) photos need converting first.</p>
+      </div>
+
+      <div class="toolbar">
+        <p id="status" class="status" role="status" aria-live="polite">No images yet.</p>
+        <button id="clear-all" class="btn subtle" type="button" hidden>Remove all</button>
+      </div>
+
+      <ul id="grid" class="grid"></ul>
+    </section>
+  </main>
+
+  <dialog id="editor" class="editor" aria-labelledby="editor-title">
+    <form method="dialog" class="editor-inner">
+      <header class="editor-head">
+        <h2 id="editor-title">Adjust crop</h2>
+        <button class="icon-btn" value="close" aria-label="Close">✕</button>
+      </header>
+      <div class="editor-stage">
+        <canvas id="editor-canvas"></canvas>
+      </div>
+      <div class="editor-controls">
+        <label class="zoom">Zoom
+          <input id="editor-zoom" type="range" min="1" max="6" step="0.01" value="1">
+        </label>
+        <p class="hint">Drag the box to move it. Arrow keys nudge it; hold Shift to move faster.</p>
+        <div class="editor-actions">
+          <button id="editor-prev" class="btn subtle" type="button">← Previous</button>
+          <button id="editor-reset" class="btn subtle" type="button">Reset to automatic</button>
+          <button id="editor-next" class="btn subtle" type="button">Next →</button>
+          <button class="btn primary" value="done">Done</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="card-template">
+    <li class="card">
+      <button class="thumb-btn" type="button" title="Adjust crop">
+        <canvas class="thumb"></canvas>
+        <span class="spinner" aria-hidden="true"></span>
+      </button>
+      <div class="card-body">
+        <p class="card-name"></p>
+        <p class="badges"></p>
+      </div>
+      <button class="remove" type="button" aria-label="Remove image">✕</button>
+    </li>
+  </template>
+</body>
+</html>
